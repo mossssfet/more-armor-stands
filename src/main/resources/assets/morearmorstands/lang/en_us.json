@@ -1,0 +1,13 @@
+{
+  "itemGroup.morearmorstands": "Example Mod Tab",
+  "block.morearmorstands.example_block": "Example Block",
+  "item.morearmorstands.example_item": "Example Item",
+
+  "morearmorstands.configuration.title": "More Armor Stands Configs",
+  "morearmorstands.configuration.section.morearmorstands.common.toml": "More Armor Stands Configs",
+  "morearmorstands.configuration.section.morearmorstands.common.toml.title": "More Armor Stands Configs",
+  "morearmorstands.configuration.items": "Item List",
+  "morearmorstands.configuration.logDirtBlock": "Log Dirt Block",
+  "morearmorstands.configuration.magicNumberIntroduction": "Magic Number Text",
+  "morearmorstands.configuration.magicNumber": "Magic Number"
+}
