@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "morearmorstands:entity/horse_armor_stand",
+      "sprite": "morearmorstands:item/horse_armor_stand"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "morearmorstands:entity/wolf_armor_stand",
+      "sprite": "morearmorstands:item/wolf_armor_stand"
+    }
+  ]
+}

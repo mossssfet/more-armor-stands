@@ -8,7 +8,7 @@
 		"MossFET"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
+		"homepage": "https://modrinth.com/mod/more-armor-stands",
 		"sources": "https://github.com/mossssfet/more-armor-stands",
 		"issues": "https://github.com/mossssfet/more-armor-stands/issues"
 	},
@@ -16,6 +16,9 @@
 	"icon": "assets/morearmorstands/icon.png",
 	"environment": "*",
 	"entrypoints": {
+		"client": [
+			"me.mossfet.morearmorstands.MoreArmorStandsClient"
+		],
 		"main": [
 			"me.mossfet.morearmorstands.MoreArmorStands"
 		]

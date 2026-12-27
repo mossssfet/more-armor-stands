@@ -1,5 +1,7 @@
 package me.mossfet.morearmorstands;
 
+import me.mossfet.morearmorstands.registry.ModEntityTypes;
+import me.mossfet.morearmorstands.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
@@ -21,7 +23,8 @@ public class MoreArmorStands implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
-		LOGGER.info("Hello Fabric world!");
+		ModEntityTypes.initialize(); // Register Entities
+		ModItems.initialize();       // Register Items
 	}
 
 	public static Identifier id(String path) {
