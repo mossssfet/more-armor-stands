@@ -23,7 +23,7 @@ public record EditorConfig(boolean gui, boolean pose, boolean position, boolean 
     private static final AttachmentType<EditorConfig> CURRENT = AttachmentRegistry.create(MoreArmorStands.id("editor_config"));
     private static final EditorConfig DISABLED = new EditorConfig(false, false, false, false);
 
-    public boolean available() {
+    public boolean canEdit() {
         return gui && (pose || position || mannequin);
     }
 

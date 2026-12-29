@@ -49,7 +49,7 @@ public final class PoseEditor {
                 return;
             }
             EditorConfig config = MoreArmorStandsCommand.effectiveConfig(player);
-            if (!config.available()) {
+            if (!config.canEdit()) {
                 return;
             }
             if (!(player.level().getEntity(packet.stand()) instanceof QuadrupedArmorStand stand)
@@ -98,7 +98,7 @@ public final class PoseEditor {
 
     public static void open(ServerPlayer player, QuadrupedArmorStand stand) {
         EditorConfig config = MoreArmorStandsCommand.effectiveConfig(player);
-        if (!config.available()) {
+        if (!config.gui()) {
             return;
         }
         if (!canEdit(player, stand) || !ServerPlayNetworking.canSend(player, Open.TYPE)) {

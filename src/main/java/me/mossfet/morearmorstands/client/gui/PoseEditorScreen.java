@@ -46,7 +46,7 @@ public final class PoseEditorScreen extends Screen {
     private boolean gravity;
     private boolean sitting;
     private final EditorConfig config;
-    private enum Tab { POSE, POSITION, APPEARANCE }
+    private enum Tab { POSE, POSITION, APPEARANCE, PREVIEW }
 
     private static final int VISIBLE_VARIANTS = 4;
     private final List<String> variants;
@@ -71,7 +71,7 @@ public final class PoseEditorScreen extends Screen {
         super(Component.translatable(KEY + "title", stand.getType().getDescription()));
         this.stand = stand;
         this.config = config;
-        tab = config.pose() ? Tab.POSE : config.position() ? Tab.POSITION : Tab.APPEARANCE;
+        tab = !config.canEdit() ? Tab.PREVIEW : config.pose() ? Tab.POSE : config.position() ? Tab.POSITION : Tab.APPEARANCE;
         sitting = settings.sitting();
         hidden = settings.hidden();
         variants = stand.mannequinVariants();
@@ -108,6 +108,10 @@ public final class PoseEditorScreen extends Screen {
         tabButton(controls, 44, "rotation", Tab.POSE, config.pose());
         tabButton(controls + 47, 56, "position", Tab.POSITION, config.position());
         tabButton(controls + 106, 60, "appearance", Tab.APPEARANCE, config.mannequin());
+        if (tab == Tab.PREVIEW) {
+            button(left + 67, 188, 166, CommonComponents.GUI_DONE, this::onClose);
+            return;
+        }
         if (tab == Tab.APPEARANCE) {
             addAppearanceControls(controls);
         } else {
@@ -137,13 +141,17 @@ public final class PoseEditorScreen extends Screen {
                 refreshControls();
             });
         } else {
-            addRenderableWidget(CycleButton.<Part>builder(
+            var selector = addRenderableWidget(CycleButton.<Part>builder(
                     part -> Component.translatable(KEY + part.name().toLowerCase(Locale.ROOT)), selected)
-                    .withValues(Part.values())
-                    .create(controls, top + 48, 166, 20, Component.translatable(KEY + "part"), (button, part) -> {
+                    .withValues(Part.values()).displayOnlyValue()
+                    .create(controls + 23, top + 48, 120, 20, Component.translatable(KEY + "part"), (button, part) -> {
                         selected = part;
                         refreshControls();
                     }));
+            button(controls, 48, 20, Component.literal("<"), () -> stepPart(selector, -1))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "previous_part")));
+            button(controls + 146, 48, 20, Component.literal(">"), () -> stepPart(selector, 1))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "next_part")));
             if (stand instanceof WolfArmorStand) {
                 addRenderableWidget(CycleButton.onOffBuilder(sitting).create(left, top + 132, 126, 20,
                         Component.translatable(KEY + "sitting"), (button, value) -> sitting = value));
@@ -171,9 +179,16 @@ public final class PoseEditorScreen extends Screen {
             int y = 75 + axis * 25;
             AxisSlider slider = addRenderableWidget(new AxisSlider(controls + 23, top + y, axis));
             sliders[axis] = slider;
-            button(controls, y, 20, Component.literal("−"), () -> slider.step(-1));
+            button(controls, y, 20, Component.literal("-"), () -> slider.step(-1));
             button(controls + 146, y, 20, Component.literal("+"), () -> slider.step(1));
         }
+        refreshControls();
+    }
+
+    private void stepPart(CycleButton<Part> selector, int direction) {
+        Part[] parts = Part.values();
+        selected = parts[Math.floorMod(selected.ordinal() + direction, parts.length)];
+        selector.setValue(selected);
         refreshControls();
     }
 
@@ -217,7 +232,7 @@ public final class PoseEditorScreen extends Screen {
             return;
         }
         button(x, 74, 166, Component.translatable(KEY + "variant", variantName(variant))
-                .append(dropdown ? " ▲" : " ▼"), () -> {
+                .append(dropdown ? " ^" : " v"), () -> {
             dropdown = !dropdown;
             firstVariant = Math.max(0, Math.min(variants.indexOf(variant), variants.size() - VISIBLE_VARIANTS));
             rebuildWidgets();
@@ -244,8 +259,8 @@ public final class PoseEditorScreen extends Screen {
             }).active = !option.equals(variant);
         }
         if (scrollable) {
-            button(x + 146, 95, 20, Component.literal("▲"), () -> scrollVariants(-1)).active = firstVariant > 0;
-            button(x + 146, 155, 20, Component.literal("▼"), () -> scrollVariants(1)).active =
+            button(x + 146, 95, 20, Component.literal("^"), () -> scrollVariants(-1)).active = firstVariant > 0;
+            button(x + 146, 155, 20, Component.literal("v"), () -> scrollVariants(1)).active =
                     firstVariant + VISIBLE_VARIANTS < variants.size();
         }
     }
@@ -375,6 +390,10 @@ public final class PoseEditorScreen extends Screen {
             graphics.centeredText(font, Component.translatable(KEY + "limits"), left + 63, top + 155, 0xFFFFFFFF);
             graphics.centeredText(font, Component.translatable(KEY + "step"), left + 63, top + 167, 0xFFBBBBBB);
         }
+        if (tab == Tab.PREVIEW) {
+            graphics.centeredText(font, Component.translatable(KEY + "preview"), left + 217, top + 85, 0xFFFFFFFF);
+            graphics.centeredText(font, Component.translatable(KEY + "no_edits"), left + 217, top + 100, 0xFFBBBBBB);
+        }
         drawPreview(graphics);
         super.extractRenderState(graphics);
     }
@@ -442,7 +461,7 @@ public final class PoseEditorScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            String amount = tab == Tab.POSITION ? String.format(Locale.ROOT, "%+.2f", (double) units() / Offset.UNITS) : units() + "°";
+            String amount = tab == Tab.POSITION ? String.format(Locale.ROOT, "%+.2f", (double) units() / Offset.UNITS) : units() + " deg";
             setMessage(Component.literal("XYZ".charAt(axis) + "  " + amount));
         }
 

@@ -54,9 +54,12 @@ public final class MoreArmorStandsCommand {
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> {
             var root = Commands.literal("morearmorstands")
                     .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS));
+            root.then(Commands.literal("check").then(Commands.argument("player", GameProfileArgument.gameProfile())
+                    .executes(MoreArmorStandsCommand::check)));
             for (String action : List.of("grant", "revoke", "reset")) {
                 var targets = Commands.argument("players", GameProfileArgument.gameProfile())
                         .executes(ctx -> update(ctx, action, action.equals("reset") ? "all" : "gui"));
+                targets.then(Commands.literal("all").executes(ctx -> update(ctx, action, "all")));
                 for (String feature : FEATURES) {
                     targets.then(Commands.literal(feature).executes(ctx -> update(ctx, action, feature)));
                 }
@@ -66,26 +69,67 @@ public final class MoreArmorStandsCommand {
         });
     }
 
+    private static boolean isOperator(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer operator = source.getPlayerOrException();
+        if (source.getServer().getPlayerList().isOp(operator.nameAndId())) {
+            return true;
+        }
+        source.sendFailure(Component.translatable("commands.morearmorstands.operator_required"));
+        return false;
+    }
+
+    private static int check(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        if (!isOperator(source)) {
+            return 0;
+        }
+        var server = source.getServer();
+        var overrides = server.overworld().getAttachedOrElse(OVERRIDES, Map.of());
+        var targets = GameProfileArgument.getGameProfiles(ctx, "player");
+        for (NameAndId player : targets) {
+            var rules = overrides.getOrDefault(player.id(), Map.of());
+            EditorConfig config = EditorConfig.resolve(server, rules);
+            source.sendSuccess(() -> Component.translatable("commands.morearmorstands.check", player.name()), false);
+            report(source, rules, "gui", config.gui());
+            report(source, rules, "pose", config.pose());
+            report(source, rules, "position", config.position());
+            report(source, rules, "mannequin", config.mannequin());
+            if (!config.gui()) {
+                source.sendSuccess(() -> Component.translatable("commands.morearmorstands.gui_off"), false);
+            } else if (!config.canEdit()) {
+                source.sendSuccess(() -> Component.translatable("screen.morearmorstands.pose.preview"), false);
+            }
+        }
+        return targets.size();
+    }
+
+    private static void report(CommandSourceStack source, Map<String, Boolean> rules, String feature, boolean enabled) {
+        String origin = rules.containsKey(feature) ? "overridden" : "inherited";
+        source.sendSuccess(() -> Component.translatable("commands.morearmorstands.setting",
+                Component.translatable("screen.morearmorstands.config." + feature),
+                Component.translatable(enabled ? "options.on" : "options.off"),
+                Component.translatable("commands.morearmorstands." + origin)), false);
+    }
+
     private static int update(CommandContext<CommandSourceStack> ctx, String action, String feature)
             throws CommandSyntaxException {
         CommandSourceStack source = ctx.getSource();
-        ServerPlayer operator = source.getPlayerOrException();
-        if (!source.getServer().getPlayerList().isOp(operator.nameAndId())) {
-            source.sendFailure(Component.translatable("commands.morearmorstands.operator_required"));
+        if (!isOperator(source)) {
             return 0;
         }
         ServerLevel world = source.getServer().overworld();
         var overrides = new HashMap<>(world.getAttachedOrElse(OVERRIDES, Map.of()));
+        List<String> features = feature.equals("all") ? FEATURES : List.of(feature);
         int count = 0;
         for (NameAndId player : GameProfileArgument.getGameProfiles(ctx, "players")) {
             var previous = overrides.getOrDefault(player.id(), Map.of());
             var rules = new HashMap<>(previous);
-            if (feature.equals("all")) {
-                rules.clear();
-            } else if (action.equals("reset")) {
-                rules.remove(feature);
-            } else {
-                rules.put(feature, action.equals("grant"));
+            for (String key : features) {
+                if (action.equals("reset")) {
+                    rules.remove(key);
+                } else {
+                    rules.put(key, action.equals("grant"));
+                }
             }
             boolean changed = !previous.equals(rules);
             if (changed) {

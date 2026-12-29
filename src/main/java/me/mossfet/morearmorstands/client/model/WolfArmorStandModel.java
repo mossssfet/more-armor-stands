@@ -88,7 +88,7 @@ public class WolfArmorStandModel extends QuadrupedArmorStandModel<WolfArmorStand
 
     // AdultWolfModel's sitting offsets, added to the user's joint rotations.
     private void sit() {
-        // The seated feet and rump span Z ≈ -8.5 to 7.1. Center them on the plate at Z = 1.5.
+        // The seated feet and rump span roughly Z = -8.5 to 7.1. Center them on the plate at Z = 1.5.
         // Move only top-level joints so ears and tail inherit the shift exactly once.
         joints.forEach((part, joint) -> {
             if (part != Part.EARS && part != Part.TAIL) {

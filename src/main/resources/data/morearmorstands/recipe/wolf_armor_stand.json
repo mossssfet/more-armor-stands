@@ -1,11 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "P": "minecraft:oak_planks",
     "S": "minecraft:stick",
     "_": "minecraft:smooth_stone_slab"
   },
   "pattern": [
-    "SSS",
+    "SPP",
     "S_S"
   ],
   "result": {
