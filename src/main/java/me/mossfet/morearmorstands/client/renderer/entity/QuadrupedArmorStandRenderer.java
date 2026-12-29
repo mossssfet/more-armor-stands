@@ -2,6 +2,7 @@ package me.mossfet.morearmorstands.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import me.mossfet.morearmorstands.client.model.WoodenBabyModel;
 import me.mossfet.morearmorstands.client.renderer.entity.state.QuadrupedArmorStandRenderState;
 import me.mossfet.morearmorstands.entity.QuadrupedArmorStand;
 import net.minecraft.client.model.EntityModel;
@@ -21,17 +22,23 @@ public abstract class QuadrupedArmorStandRenderer<T extends QuadrupedArmorStand,
         S extends QuadrupedArmorStandRenderState, M extends EntityModel<S>> extends LivingEntityRenderer<T, S, M> {
     private final M wooden;
     private final M mannequin;
+    private final M woodenBaby;
+    protected final M baby;
     private final Identifier woodTexture;
 
-    protected QuadrupedArmorStandRenderer(EntityRendererProvider.Context context, M wooden, M mannequin, Identifier woodTexture) {
+    protected QuadrupedArmorStandRenderer(EntityRendererProvider.Context context, M wooden, M mannequin,
+                                             M woodenBaby, M baby, Identifier woodTexture) {
         super(context, wooden, 0);
         this.wooden = wooden;
         this.mannequin = mannequin;
+        this.baby = baby;
+        this.woodenBaby = woodenBaby;
+        WoodenBabyModel.applyWoodTexture(wooden.root(), woodenBaby.root());
         this.woodTexture = woodTexture;
         addLayer(new RenderLayer<S, M>(this) {
             @Override
             public void submit(PoseStack stack, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
-                if (state.skin == null || state.isInvisible) {
+                if (state.isInvisible || (state.skin == null && !state.babyStand)) {
                     return;
                 }
                 int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
@@ -40,7 +47,7 @@ public abstract class QuadrupedArmorStandRenderer<T extends QuadrupedArmorStand,
                             light, overlay, state.outlineColor);
                 }
                 if (state.markings != null) {
-                    collector.order(1).submitModel(mannequin, state, stack, RenderTypes.entityTranslucent(state.markings),
+                    collector.order(1).submitModel(getParentModel(), state, stack, RenderTypes.entityTranslucent(state.markings),
                             light, overlay, state.outlineColor);
                 }
             }
@@ -54,7 +61,11 @@ public abstract class QuadrupedArmorStandRenderer<T extends QuadrupedArmorStand,
 
     @Override
     public void submit(S state, PoseStack stack, SubmitNodeCollector collector, CameraRenderState camera) {
-        model = state.skin == null ? wooden : mannequin;
+        if (state.babyStand) {
+            model = state.skin == null ? woodenBaby : baby;
+        } else {
+            model = state.skin == null ? wooden : mannequin;
+        }
         super.submit(state, stack, collector, camera);
     }
 

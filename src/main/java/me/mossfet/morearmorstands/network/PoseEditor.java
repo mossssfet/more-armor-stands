@@ -65,6 +65,10 @@ public final class PoseEditor {
                 player.sendOverlayMessage(Component.translatable("screen.morearmorstands.pose.denied"));
                 return;
             }
+            if (settings.appearance().baby() && stand.hasDisplayEquipment()) {
+                player.sendOverlayMessage(Component.translatable("screen.morearmorstands.pose.remove_equipment"));
+                return;
+            }
             if (!stand.supportsAppearance(settings.appearance())) {
                 player.sendOverlayMessage(Component.translatable("screen.morearmorstands.pose.invalid_variant"));
                 return;

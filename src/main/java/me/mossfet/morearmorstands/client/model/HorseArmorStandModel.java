@@ -21,6 +21,13 @@ public class HorseArmorStandModel extends QuadrupedArmorStandModel<HorseArmorSta
         ModelPart neck = root.getChild("head_parts");
         joints.put(Part.NECK, neck);
         ModelPart head = neck.getChild("head");
+        if (!neck.hasChild("mane")) {
+            // The foal has a single pivoted skull and no separate muzzle or mane.
+            joints.put(Part.HEAD, head);
+            joints.put(Part.TAIL, joints.get(Part.BODY).getChild("tail"));
+            vanillaEars = List.of();
+            return;
+        }
         if (head.hasChild("ears")) {
             bindDetails(head);
             vanillaEars = List.of();
@@ -53,6 +60,14 @@ public class HorseArmorStandModel extends QuadrupedArmorStandModel<HorseArmorSta
     @Override
     public void setupAnim(HorseArmorStandRenderState state) {
         super.setupAnim(state);
+        if (joints.containsKey(Part.HEAD)) {
+            poseBabyEars(state, joints.get(Part.HEAD));
+            // The foal is unscaled but shares the adult horse's 1.1-pixel plate.
+            if (state.showBasePlate) {
+                root().y -= 0.1F;
+            }
+            return;
+        }
         ModelPart neck = joints.get(Part.NECK);
         neck.getChild("mane").skipDraw = neck.skipDraw;
 

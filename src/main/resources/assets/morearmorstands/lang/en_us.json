@@ -1,4 +1,6 @@
 {
+  "screen.morearmorstands.pose.baby": "Baby",
+  "screen.morearmorstands.pose.remove_equipment": "Remove armor and saddles before switching to a baby.",
   "screen.morearmorstands.pose.sitting": "Sit",
   "screen.morearmorstands.config.title": "More Armor Stands · World settings",
   "screen.morearmorstands.config.gui": "Stand editor",

@@ -89,6 +89,8 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
         }
     }
 
+    private static final EntityDataAccessor<Boolean> BABY_STAND =
+            SynchedEntityData.defineId(QuadrupedArmorStand.class, EntityDataSerializers.BOOLEAN);
     public static final int DEFAULT_HIDDEN = Part.EARS.mask() | Part.TAIL.mask();
     private static final Part[] PARTS = Part.values();
     private static final EnumMap<Part, EntityDataAccessor<Rotations>> ROTATIONS = new EnumMap<>(Part.class);
@@ -152,6 +154,7 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
         entityData.define(HIDDEN, DEFAULT_HIDDEN);
         entityData.define(VARIANT, "");
         entityData.define(STYLE, "");
+        entityData.define(BABY_STAND, false);
         for (Part part : PARTS) {
             entityData.define(ROTATIONS.get(part), ZERO);
         }
@@ -162,15 +165,22 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     public abstract List<String> mannequinStyles();
 
     public StandAppearance appearance() {
-        return new StandAppearance(entityData.get(VARIANT), entityData.get(STYLE));
+        return new StandAppearance(entityData.get(VARIANT), entityData.get(STYLE), entityData.get(BABY_STAND));
     }
 
     public boolean supportsAppearance(StandAppearance appearance) {
-        return appearance.equals(StandAppearance.WOOD)
-                || (mannequinVariants().contains(appearance.variant()) && mannequinStyles().contains(appearance.style()));
+        return appearance.mannequin()
+                ? mannequinVariants().contains(appearance.variant()) && mannequinStyles().contains(appearance.style())
+                : appearance.style().isEmpty();
+    }
+
+    public boolean hasDisplayEquipment() {
+        return hasItemInSlot(EquipmentSlot.BODY) || hasItemInSlot(EquipmentSlot.SADDLE);
     }
 
     public void setAppearance(StandAppearance appearance) {
+        // Preserve equipment when a command or saved entity supplies conflicting data.
+        entityData.set(BABY_STAND, appearance.baby() && !hasDisplayEquipment());
         entityData.set(VARIANT, appearance.variant());
         entityData.set(STYLE, appearance.style());
     }
@@ -201,7 +211,7 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
 
     @Override
     public boolean canUseSlot(EquipmentSlot slot) {
-        return supportsSlot(slot)
+        return !entityData.get(BABY_STAND) && supportsSlot(slot)
                 && (disabledSlots & (1 << slot.getFilterBit(0))) == 0;
     }
 
@@ -215,7 +225,7 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
 
     @Override
     protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
-        return !isMarker() && (disabledSlots & (1 << slot.getFilterBit(16))) == 0;
+        return !entityData.get(BABY_STAND) && !isMarker() && (disabledSlots & (1 << slot.getFilterBit(16))) == 0;
     }
 
     @Override
@@ -256,11 +266,11 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
         super.readAdditionalSaveData(input);
         StandAppearance appearance = StandAppearance.read(input);
         if (appearance.mannequin() && appearance.style().isEmpty()) {
-            appearance = new StandAppearance(appearance.variant(), mannequinStyles().getFirst());
+            appearance = new StandAppearance(appearance.variant(), mannequinStyles().getFirst(), appearance.baby());
         }
         // A world may have lost the data pack that supplied this variant.
         if (!supportsAppearance(appearance)) {
-            appearance = StandAppearance.WOOD;
+            appearance = StandAppearance.wood(appearance.baby());
         }
         setAppearance(appearance);
         this.setInvisible(input.getBooleanOr("Invisible", false));

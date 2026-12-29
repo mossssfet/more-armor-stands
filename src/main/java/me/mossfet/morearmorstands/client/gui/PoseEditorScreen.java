@@ -17,6 +17,7 @@ import me.mossfet.morearmorstands.network.PoseEditor;
 import me.mossfet.morearmorstands.network.StandSettings;
 import me.mossfet.morearmorstands.network.StandSettings.Offset;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -52,6 +53,7 @@ public final class PoseEditorScreen extends Screen {
     private final List<String> styles;
     private Tab tab;
     private boolean mannequin;
+    private boolean baby;
     private String variant;
     private String style;
     private int otherDetails;
@@ -76,6 +78,7 @@ public final class PoseEditorScreen extends Screen {
         styles = stand.mannequinStyles();
         StandAppearance appearance = settings.appearance();
         mannequin = appearance.mannequin();
+        baby = appearance.baby();
         otherDetails = mannequin ? QuadrupedArmorStand.DEFAULT_HIDDEN : 0;
         variant = mannequin ? appearance.variant() : variants.stream().findFirst().orElse("");
         style = mannequin ? appearance.style() : styles.getFirst();
@@ -116,7 +119,10 @@ public final class PoseEditorScreen extends Screen {
 
     private void tabButton(int x, int width, String label, Tab target, boolean enabled) {
         Button button = button(x, 22, width, label, () -> switchMode(target));
-        button.active = enabled && tab != target;
+        button.active = enabled;
+        if (tab == target) {
+            button.setMessage(Component.translatable(KEY + label).withStyle(ChatFormatting.UNDERLINE));
+        }
         if (!enabled) {
             button.setTooltip(Tooltip.create(Component.translatable(KEY + "disabled")));
         }
@@ -176,10 +182,13 @@ public final class PoseEditorScreen extends Screen {
     }
 
     private StandAppearance appearance() {
-        return mannequin ? new StandAppearance(variant, style) : StandAppearance.WOOD;
+        return mannequin ? new StandAppearance(variant, style, baby) : StandAppearance.wood(baby);
     }
 
     private void switchMode(Tab next) {
+        if (tab == next) {
+            return;
+        }
         tab = next;
         dropdown = false;
         rebuildWidgets();
@@ -196,6 +205,14 @@ public final class PoseEditorScreen extends Screen {
                     dropdown = false;
                     rebuildWidgets();
                 })).active = !variants.isEmpty();
+        if (!dropdown) {
+            var age = addRenderableWidget(CycleButton.onOffBuilder(baby).create(x, top + (mannequin ? 126 : 74), 166, 20,
+                    Component.translatable(KEY + "baby"), (button, value) -> baby = value));
+            if (!baby && stand.hasDisplayEquipment()) {
+                age.active = false;
+                age.setTooltip(Tooltip.create(Component.translatable(KEY + "remove_equipment")));
+            }
+        }
         if (!mannequin) {
             return;
         }
@@ -211,7 +228,7 @@ public final class PoseEditorScreen extends Screen {
                             Component.translatable(KEY + (stand instanceof WolfArmorStand ? "expression" : "markings")),
                             (button, value) -> style = value));
             if (config.pose()) {
-                addRenderableWidget(CycleButton.onOffBuilder(showBase).create(x, top + 126, 166, 20,
+                addRenderableWidget(CycleButton.onOffBuilder(showBase).create(x, top + 152, 166, 20,
                         Component.translatable(KEY + "base"), (button, value) -> showBase = value));
             }
             return;

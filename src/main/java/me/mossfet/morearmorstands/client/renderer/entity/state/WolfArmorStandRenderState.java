@@ -17,14 +17,16 @@ public class WolfArmorStandRenderState extends QuadrupedArmorStandRenderState {
 
     @Override
     public void setAppearance(QuadrupedArmorStand stand, StandAppearance appearance) {
+        babyStand = appearance.baby();
         skin = null;
+        tailAngle = Wolf.DEFAULT_TAIL_ANGLE;
         if (!appearance.mannequin()) {
             return;
         }
         WolfVariant variant = stand.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT)
                 .getValue(Identifier.parse(appearance.variant()));
         if (variant != null) {
-            WolfVariant.AssetInfo assets = variant.adultInfo();
+            WolfVariant.AssetInfo assets = babyStand ? variant.babyInfo() : variant.adultInfo();
             tailAngle = switch (appearance.style()) {
                 case "angry" -> 1.5393804F;
                 case "tame" -> 0.55F * Mth.PI;

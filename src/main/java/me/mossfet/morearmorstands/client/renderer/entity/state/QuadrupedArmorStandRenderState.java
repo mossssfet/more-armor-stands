@@ -16,6 +16,7 @@ public abstract class QuadrupedArmorStandRenderState extends LivingEntityRenderS
     public int hiddenParts = QuadrupedArmorStand.DEFAULT_HIDDEN;
     public boolean showBasePlate;
     public boolean marker;
+    public boolean babyStand;
     public float wiggle;
     public @Nullable Identifier skin;
     public @Nullable Identifier markings;

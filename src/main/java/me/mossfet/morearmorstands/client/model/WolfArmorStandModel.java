@@ -1,5 +1,6 @@
 package me.mossfet.morearmorstands.client.model;
 
+import java.util.List;
 import me.mossfet.morearmorstands.client.renderer.entity.state.WolfArmorStandRenderState;
 import me.mossfet.morearmorstands.entity.QuadrupedArmorStand.Part;
 import net.minecraft.client.model.animal.wolf.AdultWolfModel;
@@ -18,6 +19,10 @@ public class WolfArmorStandModel extends QuadrupedArmorStandModel<WolfArmorStand
         super(root);
         ModelPart head = root.getChild("head");
         joints.put(Part.HEAD, head);
+        if (!root.hasChild("upper_body")) {
+            joints.put(Part.TAIL, root.getChild("tail"));
+            return;
+        }
         if (head.hasChild("ears")) {
             bindDetails(head);
         } else {
@@ -36,10 +41,48 @@ public class WolfArmorStandModel extends QuadrupedArmorStandModel<WolfArmorStand
     @Override
     public void setupAnim(WolfArmorStandRenderState state) {
         super.setupAnim(state);
-        if (state.sitting) {
+        if (!joints.containsKey(Part.NECK)) {
+            posePup(state);
+        } else if (state.sitting) {
             sit();
         } else if (isMannequinModel()) {
             joints.get(Part.TAIL).xRot += state.tailAngle - Wolf.DEFAULT_TAIL_ANGLE;
+        }
+    }
+
+    private void posePup(WolfArmorStandRenderState state) {
+        // The plate is centered at Z=1.5. Sitting shifts the paw-to-rump midpoint forward one pixel.
+        root().z += state.sitting ? 2.5F : 1.5F;
+
+        // The pup has no upper_body. Apply neck rotations at the head attachment.
+        ModelPart head = joints.get(Part.HEAD);
+        rotate(head, state.poses.get(Part.NECK));
+        poseBabyEars(state, head);
+        ModelPart tail = joints.get(Part.TAIL);
+        tail.visible = !hidden(state, Part.TAIL);
+        tail.xRot += state.tailAngle - tail.getInitialPose().xRot();
+        if (!state.sitting) {
+            return;
+        }
+
+        // Tilt the horizontal pup torso and keep its lowest corner on the plate.
+        ModelPart body = joints.get(Part.BODY);
+        body.y += 5 - 6 * Mth.sin(Mth.PI / 4);
+        body.z -= 1;
+        body.xRot -= Mth.PI / 4;
+        tail.y += 3.5F;
+        tail.z -= 1;
+        tail.xRot += Mth.HALF_PI - state.tailAngle;
+        for (Part part : List.of(Part.LEFT_HIND_LEG, Part.RIGHT_HIND_LEG)) {
+            ModelPart leg = joints.get(part);
+            leg.y += 2;
+            leg.z -= 2.5F;
+            leg.xRot -= Mth.HALF_PI;
+        }
+        for (Part part : List.of(Part.LEFT_FRONT_LEG, Part.RIGHT_FRONT_LEG)) {
+            ModelPart leg = joints.get(part);
+            leg.y += 0.5F;
+            leg.xRot -= Mth.PI * 0.15F;
         }
     }
 

@@ -39,7 +39,7 @@ final class WolfStandArmorLayer extends RenderLayer<WolfArmorStandRenderState, W
     public void submit(PoseStack stack, SubmitNodeCollector collector, int light, WolfArmorStandRenderState state,
                        float yRot, float xRot) {
         Equippable equippable = state.bodyArmor.get(DataComponents.EQUIPPABLE);
-        if (equippable == null || equippable.assetId().isEmpty()) {
+        if (state.babyStand || equippable == null || equippable.assetId().isEmpty()) {
             return;
         }
 

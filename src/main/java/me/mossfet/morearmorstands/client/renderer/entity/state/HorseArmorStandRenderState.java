@@ -10,13 +10,14 @@ public class HorseArmorStandRenderState extends QuadrupedArmorStandRenderState {
 
     @Override
     public void setAppearance(QuadrupedArmorStand stand, StandAppearance appearance) {
+        babyStand = appearance.baby();
         skin = appearance.mannequin() ? texture("", appearance.variant()) : null;
         markings = skin != null && !appearance.style().equals("none")
                 ? texture("markings_", appearance.style()) : null;
     }
 
-    private static Identifier texture(String prefix, String name) {
+    private Identifier texture(String prefix, String name) {
         // Vanilla omits the internal underscores in darkbrown, whitefield, whitedots and blackdots.
-        return Identifier.withDefaultNamespace("textures/entity/horse/horse_" + prefix + name.replace("_", "") + ".png");
+        return Identifier.withDefaultNamespace("textures/entity/horse/horse_" + prefix + name.replace("_", "") + (babyStand ? "_baby.png" : ".png"));
     }
 }

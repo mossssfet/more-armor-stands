@@ -1,6 +1,7 @@
 package me.mossfet.morearmorstands.client.model;
 
 import java.util.EnumMap;
+import java.util.List;
 import me.mossfet.morearmorstands.client.renderer.entity.state.QuadrupedArmorStandRenderState;
 import me.mossfet.morearmorstands.entity.QuadrupedArmorStand.Part;
 import net.minecraft.client.model.EntityModel;
@@ -35,8 +36,8 @@ public abstract class QuadrupedArmorStandModel<S extends QuadrupedArmorStandRend
     }
 
     protected boolean hidden(S state, Part part) {
-        // In mannequin mode the wooden model supplies only the stone base.
-        if (base != null && state.skin != null) {
+        // The adult wooden model also supplies the plate for all other appearances.
+        if (base != null && (state.skin != null || state.babyStand)) {
             return true;
         }
         return woodenPivots.isEmpty() && (state.hiddenParts & part.mask()) != 0;
@@ -46,6 +47,20 @@ public abstract class QuadrupedArmorStandModel<S extends QuadrupedArmorStandRend
         // Equipment follows the wooden layer's scale and pivots only in wooden mode.
         equipment.woodenRoot = root().getInitialPose();
         equipment.joints.forEach((part, joint) -> equipment.woodenPivots.put(part, joints.get(part).getInitialPose()));
+    }
+
+    protected final void poseBabyEars(S state, ModelPart head) {
+        for (String name : List.of("left_ear", "right_ear")) {
+            ModelPart ear = head.getChild(name);
+            ear.skipDraw = hidden(state, Part.EARS);
+            rotate(ear, state.poses.get(Part.EARS));
+        }
+    }
+
+    protected static void rotate(ModelPart joint, Rotations pose) {
+        joint.xRot += pose.x() * Mth.DEG_TO_RAD;
+        joint.yRot += pose.y() * Mth.DEG_TO_RAD;
+        joint.zRot += pose.z() * Mth.DEG_TO_RAD;
     }
 
     @Override
@@ -66,10 +81,7 @@ public abstract class QuadrupedArmorStandModel<S extends QuadrupedArmorStandRend
         joints.forEach((part, joint) -> {
             // Keep child transforms and visibility independent of the parent surface.
             joint.skipDraw = hidden(state, part);
-            Rotations pose = state.poses.get(part);
-            joint.xRot += pose.x() * Mth.DEG_TO_RAD;
-            joint.yRot += pose.y() * Mth.DEG_TO_RAD;
-            joint.zRot += pose.z() * Mth.DEG_TO_RAD;
+            rotate(joint, state.poses.get(part));
         });
 
         if (base != null) {

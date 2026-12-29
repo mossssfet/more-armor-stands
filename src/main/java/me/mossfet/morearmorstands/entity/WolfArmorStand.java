@@ -107,7 +107,7 @@ public class WolfArmorStand extends QuadrupedArmorStand {
         output.putBoolean("Sitting", isSitting());
         DyeColor color = getCollarColor();
         if (color != null) {
-            output.store("CollarColor", DyeColor.LEGACY_ID_CODEC, color);
+            output.putByte("CollarColor", (byte) color.getId());
         }
     }
 
@@ -115,7 +115,8 @@ public class WolfArmorStand extends QuadrupedArmorStand {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         setSitting(input.getBooleanOr("Sitting", false));
-        setCollarColor(input.read("CollarColor", DyeColor.LEGACY_ID_CODEC).orElse(null));
+        int color = input.getByteOr("CollarColor", (byte) NO_COLLAR);
+        setCollarColor(color == NO_COLLAR ? null : DyeColor.byId(color));
     }
 
     @Override
