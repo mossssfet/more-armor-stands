@@ -12,6 +12,8 @@ import net.minecraft.util.Mth;
 public abstract class QuadrupedArmorStandModel<S extends QuadrupedArmorStandRenderState> extends EntityModel<S> {
     protected final EnumMap<Part, ModelPart> joints = new EnumMap<>(Part.class);
     private final ModelPart base;
+    private PartPose woodenRoot = PartPose.ZERO;
+    private final EnumMap<Part, PartPose> woodenPivots = new EnumMap<>(Part.class);
 
     protected QuadrupedArmorStandModel(ModelPart root) {
         super(root);
@@ -23,16 +25,47 @@ public abstract class QuadrupedArmorStandModel<S extends QuadrupedArmorStandRend
         base = root.hasChild("base") ? root.getChild("base") : null;
     }
 
+    protected final void bindDetails(ModelPart head) {
+        joints.put(Part.EARS, head.getChild("ears"));
+        joints.put(Part.TAIL, joints.get(Part.BODY).getChild("tail"));
+    }
+
+    protected final boolean isMannequinModel() {
+        return base == null && woodenPivots.isEmpty();
+    }
+
+    protected boolean hidden(S state, Part part) {
+        // In mannequin mode the wooden model supplies only the stone base.
+        if (base != null && state.skin != null) {
+            return true;
+        }
+        return woodenPivots.isEmpty() && (state.hiddenParts & part.mask()) != 0;
+    }
+
     protected void alignEquipment(QuadrupedArmorStandModel<S> equipment) {
-        // Use the stand's rest pose instead of the living animal's scale and pivots.
-        equipment.root().setInitialPose(PartPose.ZERO);
-        joints.forEach((part, joint) -> equipment.joints.get(part).setInitialPose(joint.getInitialPose()));
+        // Equipment follows the wooden layer's scale and pivots only in wooden mode.
+        equipment.woodenRoot = root().getInitialPose();
+        equipment.joints.forEach((part, joint) -> equipment.woodenPivots.put(part, joints.get(part).getInitialPose()));
     }
 
     @Override
     public void setupAnim(S state) {
         super.setupAnim(state);
+        if (state.skin == null && !woodenPivots.isEmpty()) {
+            root().loadPose(woodenRoot);
+            woodenPivots.forEach((part, pose) -> joints.get(part).loadPose(pose));
+        }
+        // Both appearances use vanilla ground-level pivots. Lift the model and
+        // equipment together, keeping the plate itself at ground level.
+        if (state.showBasePlate) {
+            root().y -= root().yScale;
+            if (base != null) {
+                base.y += 1;
+            }
+        }
         joints.forEach((part, joint) -> {
+            // Keep child transforms and visibility independent of the parent surface.
+            joint.skipDraw = hidden(state, part);
             Rotations pose = state.poses.get(part);
             joint.xRot += pose.x() * Mth.DEG_TO_RAD;
             joint.yRot += pose.y() * Mth.DEG_TO_RAD;

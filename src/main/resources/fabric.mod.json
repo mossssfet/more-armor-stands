@@ -16,6 +16,9 @@
 	"icon": "assets/morearmorstands/icon.png",
 	"environment": "*",
 	"entrypoints": {
+		"modmenu": [
+			"me.mossfet.morearmorstands.client.ModMenuIntegration"
+		],
 		"client": [
 			"me.mossfet.morearmorstands.MoreArmorStandsClient"
 		],

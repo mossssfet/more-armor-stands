@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "S": "minecraft:stick",
+    "_": "minecraft:smooth_stone_slab"
+  },
+  "pattern": [
+    "SSS",
+    "S_S"
+  ],
+  "result": {
+    "id": "morearmorstands:wolf_armor_stand"
+  }
+}

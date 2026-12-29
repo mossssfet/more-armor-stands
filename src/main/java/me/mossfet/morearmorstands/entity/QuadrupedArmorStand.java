@@ -1,7 +1,9 @@
 package me.mossfet.morearmorstands.entity;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.function.Predicate;
+import me.mossfet.morearmorstands.network.PoseEditor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Rotations;
 import net.minecraft.core.component.DataComponents;
@@ -13,6 +15,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -57,6 +60,9 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     public static final int WOBBLE_TIME = 5;
     private static final EntityDimensions MARKER_DIMENSIONS = EntityDimensions.fixed(0, 0);
     private static final EntityDataAccessor<Byte> FLAGS = SynchedEntityData.defineId(QuadrupedArmorStand.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> HIDDEN = SynchedEntityData.defineId(QuadrupedArmorStand.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> VARIANT = SynchedEntityData.defineId(QuadrupedArmorStand.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> STYLE = SynchedEntityData.defineId(QuadrupedArmorStand.class, EntityDataSerializers.STRING);
     private static final int SMALL = 1;
     private static final int NO_BASE_PLATE = 8;
     private static final int MARKER = 16;
@@ -65,15 +71,25 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     public enum Part {
         BODY("Body"), NECK("Neck"), HEAD("Head"),
         LEFT_FRONT_LEG("LeftFrontLeg"), RIGHT_FRONT_LEG("RightFrontLeg"),
-        LEFT_HIND_LEG("LeftHindLeg"), RIGHT_HIND_LEG("RightHindLeg");
+        LEFT_HIND_LEG("LeftHindLeg"), RIGHT_HIND_LEG("RightHindLeg"),
+        EARS("Ears"), TAIL("Tail");
 
         private final String key;
 
         Part(String key) {
             this.key = key;
         }
+
+        public int mask() {
+            return 1 << ordinal();
+        }
+
+        public boolean hiddenByDefault(StandAppearance appearance) {
+            return !appearance.mannequin() && (DEFAULT_HIDDEN & mask()) != 0;
+        }
     }
 
+    public static final int DEFAULT_HIDDEN = Part.EARS.mask() | Part.TAIL.mask();
     private static final Part[] PARTS = Part.values();
     private static final EnumMap<Part, EntityDataAccessor<Rotations>> ROTATIONS = new EnumMap<>(Part.class);
 
@@ -84,6 +100,7 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     }
 
     private static final Predicate<Entity> RIDABLE_MINECARTS = entity -> entity instanceof AbstractMinecart minecart && minecart.isRideable();
+    private @Nullable Vec3 editorOrigin;
     private boolean invisible = false;
     public long lastHit = -WOBBLE_TIME - 1;
     private int disabledSlots = 0;
@@ -132,9 +149,46 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     protected void defineSynchedData(SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(FLAGS, (byte) 0);
+        entityData.define(HIDDEN, DEFAULT_HIDDEN);
+        entityData.define(VARIANT, "");
+        entityData.define(STYLE, "");
         for (Part part : PARTS) {
             entityData.define(ROTATIONS.get(part), ZERO);
         }
+    }
+
+    public abstract List<String> mannequinVariants();
+
+    public abstract List<String> mannequinStyles();
+
+    public StandAppearance appearance() {
+        return new StandAppearance(entityData.get(VARIANT), entityData.get(STYLE));
+    }
+
+    public boolean supportsAppearance(StandAppearance appearance) {
+        return appearance.equals(StandAppearance.WOOD)
+                || (mannequinVariants().contains(appearance.variant()) && mannequinStyles().contains(appearance.style()));
+    }
+
+    public void setAppearance(StandAppearance appearance) {
+        entityData.set(VARIANT, appearance.variant());
+        entityData.set(STYLE, appearance.style());
+    }
+
+    public int hiddenParts() {
+        return entityData.get(HIDDEN);
+    }
+
+    public void setHiddenParts(int mask) {
+        entityData.set(HIDDEN, mask & ((1 << PARTS.length) - 1));
+    }
+
+    public Vec3 editorOrigin() {
+        return editorOrigin == null ? position() : editorOrigin;
+    }
+
+    public void setEditorOrigin(Vec3 origin) {
+        editorOrigin = origin;
     }
 
     public Rotations getPartPose(Part part) {
@@ -167,12 +221,25 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        StandAppearance appearance = appearance();
+        appearance.save(output);
         output.putBoolean("Invisible", this.isInvisible());
         output.putBoolean("Small", this.isSmall());
         output.putInt("DisabledSlots", this.disabledSlots);
         output.putBoolean("NoBasePlate", !this.showBasePlate());
         if (this.isMarker()) {
             output.putBoolean("Marker", this.isMarker());
+        }
+
+        if (editorOrigin != null) {
+            output.store("EditorOrigin", Vec3.CODEC, editorOrigin);
+        }
+        ValueOutput hidden = output.child("HiddenParts");
+        for (Part part : PARTS) {
+            boolean isHidden = (hiddenParts() & part.mask()) != 0;
+            if (isHidden != part.hiddenByDefault(appearance)) {
+                hidden.putBoolean(part.key, isHidden);
+            }
         }
 
         ValueOutput pose = output.child("Pose");
@@ -187,12 +254,30 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        StandAppearance appearance = StandAppearance.read(input);
+        if (appearance.mannequin() && appearance.style().isEmpty()) {
+            appearance = new StandAppearance(appearance.variant(), mannequinStyles().getFirst());
+        }
+        // A world may have lost the data pack that supplied this variant.
+        if (!supportsAppearance(appearance)) {
+            appearance = StandAppearance.WOOD;
+        }
+        setAppearance(appearance);
         this.setInvisible(input.getBooleanOr("Invisible", false));
         this.setSmall(input.getBooleanOr("Small", false));
         this.disabledSlots = input.getIntOr("DisabledSlots", 0);
         this.setNoBasePlate(input.getBooleanOr("NoBasePlate", false));
         this.setMarker(input.getBooleanOr("Marker", false));
         this.noPhysics = !this.hasPhysics();
+        editorOrigin = input.read("EditorOrigin", Vec3.CODEC).orElse(null);
+        ValueInput hidden = input.childOrEmpty("HiddenParts");
+        int mask = 0;
+        for (Part part : PARTS) {
+            if (hidden.getBooleanOr(part.key, part.hiddenByDefault(appearance))) {
+                mask |= part.mask();
+            }
+        }
+        setHiddenParts(mask);
         ValueInput pose = input.childOrEmpty("Pose");
         for (Part part : PARTS) {
             setPartPose(part, pose.read(part.key, Rotations.CODEC).orElse(ZERO));
@@ -229,6 +314,12 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
         }
 
         if (player.level().isClientSide()) {
+            return InteractionResult.SUCCESS_SERVER;
+        }
+
+        if (hand == InteractionHand.MAIN_HAND && itemStack.isEmpty() && player.isSecondaryUseActive()
+                && player instanceof ServerPlayer serverPlayer) {
+            PoseEditor.open(serverPlayer, this);
             return InteractionResult.SUCCESS_SERVER;
         }
 
@@ -395,7 +486,7 @@ public abstract class QuadrupedArmorStand extends LivingEntity {
     }
 
     private void brokenByPlayer(ServerLevel level, DamageSource source) {
-        ItemStack result = new ItemStack(standItem());
+        ItemStack result = getPickResult();
         result.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         Block.popResource(this.level(), this.blockPosition(), result);
         this.brokenByAnything(level, source);

@@ -12,13 +12,17 @@ public class WolfArmorStandRenderer extends QuadrupedArmorStandRenderer<WolfArmo
     private static final Identifier TEXTURE = MoreArmorStands.id("textures/entity/wolf_armor_stand.png");
 
     public WolfArmorStandRenderer(EntityRendererProvider.Context context) {
-        super(context, new WolfArmorStandModel(context.bakeLayer(ModEntityModelLayers.WOLF_ARMOR_STAND)));
+        super(context, new WolfArmorStandModel(context.bakeLayer(ModEntityModelLayers.WOLF_ARMOR_STAND)),
+                new WolfArmorStandModel(context.bakeLayer(ModEntityModelLayers.WOLF_MANNEQUIN)), TEXTURE);
         addLayer(new WolfStandArmorLayer(this, context));
+        addLayer(new WolfStandCollarLayer(this, context));
     }
 
     @Override
-    public Identifier getTextureLocation(WolfArmorStandRenderState state) {
-        return TEXTURE;
+    public void extractRenderState(WolfArmorStand entity, WolfArmorStandRenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.sitting = entity.isSitting();
+        state.collarColor = entity.getCollarColor();
     }
 
     @Override

@@ -1,5 +1,9 @@
 package me.mossfet.morearmorstands;
 
+import me.mossfet.morearmorstands.command.MoreArmorStandsCommand;
+import me.mossfet.morearmorstands.config.EditorConfig;
+import me.mossfet.morearmorstands.network.ConfigNetworking;
+import me.mossfet.morearmorstands.network.PoseEditor;
 import me.mossfet.morearmorstands.registry.ModEntityTypes;
 import me.mossfet.morearmorstands.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
@@ -25,6 +29,10 @@ public class MoreArmorStands implements ModInitializer {
 
 		ModEntityTypes.initialize(); // Register Entities
 		ModItems.initialize();       // Register Items
+		MoreArmorStandsCommand.register();
+		EditorConfig.register();
+		ConfigNetworking.register();
+		PoseEditor.register();
 	}
 
 	public static Identifier id(String path) {
