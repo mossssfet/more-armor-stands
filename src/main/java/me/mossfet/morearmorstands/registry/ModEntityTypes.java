@@ -15,13 +15,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 public class ModEntityTypes {
     public static final EntityType<HorseArmorStand> HORSE_ARMOR_STAND = register(
             ModEntityTypeIds.HORSE_ARMOR_STAND,
-            EntityType.Builder.<HorseArmorStand>of(HorseArmorStand::new, MobCategory.MISC).sized(1.4F, 2.0F).eyeHeight(1.85F).clientTrackingRange(10),
+            EntityType.Builder.<HorseArmorStand>of(HorseArmorStand::new, MobCategory.MISC).sized(1.0F, 2.0F).eyeHeight(1.85F).clientTrackingRange(10),
             HorseArmorStand.createAttributes()
     );
 
     public static final EntityType<WolfArmorStand> WOLF_ARMOR_STAND = register(
             ModEntityTypeIds.WOLF_ARMOR_STAND,
-            EntityType.Builder.<WolfArmorStand>of(WolfArmorStand::new, MobCategory.MISC).sized(0.8F, 1.0F).eyeHeight(0.75F).clientTrackingRange(10),
+            EntityType.Builder.<WolfArmorStand>of(WolfArmorStand::new, MobCategory.MISC).sized(0.6F, 0.9F).eyeHeight(0.75F).clientTrackingRange(10),
             WolfArmorStand.createAttributes()
     );
 

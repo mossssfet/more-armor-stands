@@ -3,7 +3,7 @@
 	"id": "morearmorstands",
 	"version": "${version}",
 	"name": "More Armor Stands",
-	"description": "",
+	"description": "Display animal armor and saddles on customizable, poseable stands.",
 	"authors": [
 		"MossFET"
 	],
