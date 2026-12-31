@@ -11,12 +11,13 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.PermissionSet;
 
 public final class EditorConfigScreen extends Screen {
     private static final String KEY = "screen.morearmorstands.config.";
     private final Screen parent;
-    private boolean requested;
-    private boolean loaded;
+    private PermissionSet requestedPermissions;
+    private EditorConfig baseline;
     private boolean admin;
     private boolean saving;
     private boolean gui;
@@ -31,15 +32,30 @@ public final class EditorConfigScreen extends Screen {
     }
 
     @Override
-    protected void init() {
-        if (!requested && minecraft.level != null && ClientPlayNetworking.canSend(ConfigNetworking.Request.TYPE)) {
-            requested = true;
-            status = "loading";
+    public void tick() {
+        super.tick();
+        refreshPermissions();
+    }
+
+    private void refreshPermissions() {
+        // Vanilla updates the local permission set on /op and /deop. Let the server
+        // decide whether the new permissions allow editing world defaults.
+        if (!saving && minecraft.player != null && requestedPermissions != minecraft.player.permissions()
+                && ClientPlayNetworking.canSend(ConfigNetworking.Request.TYPE)) {
+            requestedPermissions = minecraft.player.permissions();
+            if (baseline == null) {
+                status = "loading";
+            }
             ClientPlayNetworking.send(new ConfigNetworking.Request(Optional.empty()));
         }
+    }
+
+    @Override
+    protected void init() {
+        refreshPermissions();
         int x = width / 2 - 110;
         int y = height / 2 - 54;
-        if (loaded) {
+        if (baseline != null) {
             toggle(x, y, "gui", gui, value -> gui = value);
             toggle(x, y + 24, "pose", pose, value -> pose = value);
             toggle(x, y + 48, "position", position, value -> position = value);
@@ -62,29 +78,43 @@ public final class EditorConfigScreen extends Screen {
     }
 
     public void receive(ConfigNetworking.Reply reply) {
+        // A broadcast from another operator is not an acknowledgement of our save.
+        if (saving && !reply.saveResponse()) {
+            return;
+        }
         if (saving && reply.saved()) {
             onClose();
             return;
         }
         admin = reply.admin();
-        if (!saving || !admin) {
-            gui = reply.config().gui();
-            pose = reply.config().pose();
-            position = reply.config().position();
-            mannequin = reply.config().mannequin();
+        EditorConfig current = reply.config();
+        if (baseline != null && admin) {
+            current = changes().applyTo(current);
         }
+        baseline = reply.config();
+        gui = current.gui();
+        pose = current.pose();
+        position = current.position();
+        mannequin = current.mannequin();
         status = !admin ? "read_only" : saving ? "failed" : "note";
-        loaded = true;
         saving = false;
         rebuildWidgets();
     }
 
+    private ConfigNetworking.Changes changes() {
+        return new ConfigNetworking.Changes(baseline, new EditorConfig(gui, pose, position, mannequin));
+    }
+
     private void save() {
+        var changes = changes();
+        if (changes.baseline().equals(changes.edited())) {
+            onClose();
+            return;
+        }
         saving = true;
         status = "saving";
         rebuildWidgets();
-        EditorConfig config = new EditorConfig(gui, pose, position, mannequin);
-        ClientPlayNetworking.send(new ConfigNetworking.Request(Optional.of(config)));
+        ClientPlayNetworking.send(new ConfigNetworking.Request(Optional.of(changes)));
     }
 
     @Override
